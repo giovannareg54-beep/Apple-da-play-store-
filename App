@@ -1,0 +1,62 @@
+# 1. Cria o disco rígido virtual de 16GB
+qemu-img create -f qcow2 vphone9.img 16G
+
+# 2. Cria o script automatizado para rodar a máquina virtual
+cat << 'EOF' > iniciar_vphone.sh
+#!/bin/bash
+
+# Nome da imagem de disco e da ISO
+DISCO="vphone9.img"
+ISO="android-x86_64-9.0-r2-k419-gapps.iso"
+
+# Verifica se o disco existe
+if [ ! -f "$DISCO" ]; then
+    echo "Erro: O arquivo de disco $DISCO não foi encontrado!"
+    exit 1
+fi
+
+# Se a ISO estiver presente no diretório, inicia o modo de instalação. 
+# Se não estiver, inicia o Android direto do disco de forma limpa.
+if [ -f "$ISO" ]; then
+    echo "ISO detectada. Iniciando em modo de INSTALAÇÃO..."
+    qemu-system-x86_64 \
+      -enable-kvm \
+      -cpu host \
+      -smp 4 \
+      -m 4096 \
+      -device virtio-vga,virgl=on \
+      -display gtk,gl=on \
+      -soundhw hda \
+      -device virtio-mouse-pci \
+      -device virtio-keyboard-pci \
+      -net nic,model=virtio \
+      -net user,hostfwd=tcp::5555-:5555 \
+      -boot menu=on \
+      -hda "$DISCO" \
+      -cdrom "$ISO"
+else
+    echo "Iniciando VPhone Android 9 com Play Store e Logo Ativos..."
+    qemu-system-x86_64 \
+      -enable-kvm \
+      -cpu host \
+      -smp 4 \
+      -m 4096 \
+      -device virtio-vga,virgl=on \
+      -display gtk,gl=on \
+      -soundhw hda \
+      -device virtio-mouse-pci \
+      -device virtio-keyboard-pci \
+      -net nic,model=virtio \
+      -net user,hostfwd=tcp::5555-:5555 \
+      -no-reboot \
+      -hda "$DISCO"
+fi
+EOF
+
+# 3. Dá permissão de execução para o script
+chmod +x iniciar_vphone.sh
+
+echo "--------------------------------------------------------"
+echo "Máquina virtual criada e script 'iniciar_vphone.sh' pronto!"
+echo "--------------------------------------------------------"
+
